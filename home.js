@@ -8,9 +8,16 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;',
 /* ---------- preloader (once per session) ---------- */
 const loader = $('.loader');
 let seen = false; try { seen = sessionStorage.getItem('jv-intro') === '1'; sessionStorage.setItem('jv-intro', '1'); } catch (e) {}
+const LOADER_MS = 3000;            // loading screen stays exactly this long (unless the logo is still downloading)
 const done = () => { document.body.classList.add('ready'); setTimeout(() => loader && loader.remove(), 1100); };
 if (seen || RM) { loader.remove(); document.body.classList.add('ready'); }
-else { let fired = false; const go = () => { if (!fired) { fired = true; setTimeout(done, 900); } }; addEventListener('load', go); setTimeout(go, 2400); }
+else {
+  const heroLogo = $('.hero-logo');
+  const logoReady = new Promise(res => { if (!heroLogo || heroLogo.complete) res(); else { heroLogo.addEventListener('load', res); heroLogo.addEventListener('error', res); } });
+  const wait = ms => new Promise(res => setTimeout(res, ms));
+  Promise.all([wait(LOADER_MS), Promise.race([logoReady, wait(4500)])]).then(done);
+}
+
 
 /* ---------- Google bits ---------- */
 const hasRating = C.rating && C.reviewCount;
